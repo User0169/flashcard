@@ -1,0 +1,793 @@
+
+<style>
+:root {
+  --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeede8;
+  --tx: #1a1a1a; --tx2: #6b6b6b;
+  --bd: rgba(0,0,0,0.4); --bd2: rgba(0,0,0,0.3); --bd3: rgba(0,0,0,0.15);
+  --rad: 8px; --radl: 12px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --green: #3b6d11; --green-bg: #eaf3de; --green-bd: #c0dd97;
+  --red: #a32d2d; --red-bg: #fcebeb; --red-bd: #f7c1c1;
+  --blue: #185fa5; --blue-bg: #e6f1fb; --blue-bd: #85b7eb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e1e; --bg2: #2a2a2a; --bg3: #333333;
+    --tx: #f0f0f0; --tx2: #a0a0a0;
+    --bd: rgba(255,255,255,0.4); --bd2: rgba(255,255,255,0.3); --bd3: rgba(255,255,255,0.15);
+    --green: #97c459; --green-bg: #1a2e10; --green-bd: #3b6d11;
+    --red: #f09595; --red-bg: #2e1010; --red-bd: #a32d2d;
+    --blue: #85b7eb; --blue-bg: #042c53; --blue-bd: #185fa5;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: transparent; }
+.screen { display: none; padding: 1.5rem 1rem; }
+.screen.active { display: block; }
+
+.page-title { font-size: 18px; font-weight: 500; color: var(--tx); margin-bottom: 4px; }
+.page-sub { font-size: 13px; color: var(--tx2); margin-bottom: 1.25rem; }
+
+.mode-tabs {
+  display: flex; gap: 0; margin-bottom: 1.5rem;
+  border: 1px solid var(--bd2); border-radius: var(--rad); overflow: hidden;
+}
+.mode-tab {
+  flex: 1; padding: 9px 12px; font-size: 13px; font-weight: 500;
+  background: none; border: none; cursor: pointer; color: var(--tx2);
+  font-family: var(--font); transition: background 0.15s, color 0.15s;
+}
+.mode-tab.active { background: var(--bg2); color: var(--tx); }
+.mode-tab:not(:last-child) { border-right: 1px solid var(--bd2); }
+
+.sub-tabs {
+  display: flex; gap: 0; margin-bottom: 1.25rem;
+  border: 1px solid var(--bd3); border-radius: var(--rad); overflow: hidden;
+}
+.sub-tab {
+  flex: 1; padding: 7px 10px; font-size: 12px; font-weight: 500;
+  background: none; border: none; cursor: pointer; color: var(--tx2);
+  font-family: var(--font); transition: background 0.15s;
+}
+.sub-tab.active { background: var(--bg2); color: var(--tx); }
+.sub-tab:not(:last-child) { border-right: 1px solid var(--bd3); }
+
+textarea, input[type=text] {
+  font-family: var(--font); font-size: 14px; color: var(--tx);
+  background: var(--bg); border: 1px solid var(--bd2); border-radius: var(--rad);
+  padding: 8px 10px; width: 100%; line-height: 1.6;
+}
+textarea:focus, input[type=text]:focus { outline: none; border-color: var(--bd); }
+
+.import-box { min-height: 260px; resize: vertical; margin-bottom: 10px; white-space: pre; }
+
+.format-hint {
+  background: var(--bg2); border-radius: var(--rad); padding: 12px 14px;
+  margin-bottom: 1rem; font-size: 12px; color: var(--tx2); line-height: 1.8;
+}
+.format-hint strong { color: var(--tx); font-weight: 500; font-size: 13px; display: block; margin-bottom: 6px; }
+.format-hint code { font-family: monospace; font-size: 12px; color: var(--tx); background: var(--bg3); padding: 1px 5px; border-radius: 4px; }
+
+.parse-result {
+  font-size: 13px; border-radius: var(--rad); padding: 10px 12px;
+  display: none; margin-bottom: 10px; line-height: 1.5;
+}
+.parse-result.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.parse-result.err { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+
+.btn-primary {
+  width: 100%; padding: 10px; font-size: 15px; font-weight: 500;
+  background: var(--bg); border: 1px solid var(--bd); border-radius: var(--rad);
+  color: var(--tx); cursor: pointer; font-family: var(--font); margin-bottom: 8px;
+}
+.btn-primary:hover { background: var(--bg2); }
+.btn-sec {
+  width: 100%; padding: 9px; font-size: 14px;
+  background: none; border: 1px solid var(--bd2); border-radius: var(--rad);
+  color: var(--tx2); cursor: pointer; font-family: var(--font); margin-bottom: 6px;
+}
+.btn-sec:hover { background: var(--bg2); color: var(--tx); }
+
+.col-headers { display: grid; grid-template-columns: 28px 1fr 1fr auto; gap: 8px; margin-bottom: 6px; }
+.col-headers span { font-size: 12px; color: var(--tx2); font-weight: 500; }
+.input-row { display: grid; grid-template-columns: 28px 1fr 1fr auto; gap: 8px; align-items: start; margin-bottom: 8px; }
+.row-num { font-size: 13px; color: var(--tx2); padding-top: 9px; text-align: center; }
+.input-row textarea { resize: none; min-height: 60px; overflow: hidden; }
+.input-row textarea:focus { outline: none; border-color: var(--bd); }
+.del-btn { background: none; border: none; cursor: pointer; padding: 6px; color: var(--tx2); font-size: 18px; line-height: 1; border-radius: var(--rad); margin-top: 4px; }
+.del-btn:hover { background: var(--bg2); color: var(--tx); }
+.add-btn { margin-top: 8px; padding: 8px 14px; font-size: 13px; background: none; border: 1px dashed var(--bd2); border-radius: var(--rad); color: var(--tx2); cursor: pointer; width: 100%; font-family: var(--font); }
+.add-btn:hover { background: var(--bg2); color: var(--tx); }
+.card-count { font-size: 13px; color: var(--tx2); margin: 1rem 0 0.5rem; }
+.empty-warning { font-size: 13px; color: var(--tx2); background: var(--bg2); border-radius: var(--rad); padding: 10px; margin-top: 8px; display: none; }
+
+.preview-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; margin: 10px 0; }
+.preview-row { display: flex; gap: 8px; font-size: 13px; border: 1px solid var(--bd3); border-radius: var(--rad); padding: 8px 10px; }
+.preview-num { color: var(--tx2); min-width: 20px; flex-shrink: 0; font-weight: 500; }
+.preview-q { color: var(--tx); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.order-group { margin-bottom: 1.5rem; }
+.order-label { font-size: 13px; color: var(--tx2); margin-bottom: 8px; font-weight: 500; }
+.order-options { display: flex; gap: 8px; }
+.order-option {
+  flex: 1; padding: 10px; font-size: 14px; text-align: center;
+  border: 1px solid var(--bd2); border-radius: var(--rad);
+  cursor: pointer; color: var(--tx2); background: var(--bg); font-family: var(--font);
+}
+.order-option.selected { border-color: var(--bd); color: var(--tx); font-weight: 500; background: var(--bg2); }
+
+.progress-bar-bg { background: var(--bg2); border-radius: 4px; height: 4px; margin-bottom: 1.5rem; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--tx2); border-radius: 4px; transition: width 0.3s; }
+.progress-info { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--tx2); margin-bottom: 1rem; }
+.score-badge { font-size: 12px; background: var(--bg2); border-radius: var(--rad); padding: 3px 9px; color: var(--tx2); }
+
+.q-card {
+  border: 1px solid var(--bd3); border-radius: var(--radl);
+  background: var(--bg); padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;
+}
+.q-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.q-badge { font-size: 11px; color: var(--tx2); font-weight: 500; }
+.q-num-badge { font-size: 11px; color: var(--tx2); font-weight: 500; background: var(--bg2); border-radius: var(--rad); padding: 3px 8px; }
+.q-text { font-size: 16px; font-weight: 500; color: var(--tx); line-height: 1.6; white-space: pre-wrap; }
+
+.options-list { display: flex; flex-direction: column; gap: 8px; }
+.option-btn {
+  width: 100%; text-align: left; padding: 11px 14px; font-size: 14px; font-family: var(--font);
+  border: 1px solid var(--bd2); border-radius: var(--rad);
+  background: var(--bg); color: var(--tx); cursor: pointer; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word;
+  transition: background 0.12s, border-color 0.12s;
+}
+.option-btn:hover:not(:disabled) { background: var(--bg2); border-color: var(--bd); }
+.option-btn:disabled { cursor: default; }
+.option-btn.correct { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+.option-btn.wrong { background: var(--red-bg); border-color: var(--red-bd); color: var(--red); }
+.option-btn.reveal-correct { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+
+.feedback-bar {
+  display: none; padding: 10px 14px; border-radius: var(--rad);
+  font-size: 14px; font-weight: 500; margin-bottom: 1rem;
+}
+.feedback-bar.ok { background: var(--green-bg); color: var(--green); }
+.feedback-bar.err { background: var(--red-bg); color: var(--red); }
+
+.nav-row { display: flex; gap: 8px; }
+.nav-btn { flex: 1; padding: 9px; font-size: 14px; background: none; border: 1px solid var(--bd2); border-radius: var(--rad); color: var(--tx2); cursor: pointer; font-family: var(--font); }
+.nav-btn:hover:not(:disabled) { background: var(--bg2); color: var(--tx); }
+.nav-btn:disabled { opacity: 0.35; cursor: default; }
+
+.result-header { margin-bottom: 1.5rem; }
+.result-title { font-size: 18px; font-weight: 500; color: var(--tx); margin-bottom: 8px; }
+.stat-row { display: flex; gap: 10px; margin-bottom: 1rem; }
+.stat-box { flex: 1; background: var(--bg2); border-radius: var(--rad); padding: 12px; text-align: center; }
+.stat-num { font-size: 24px; font-weight: 500; color: var(--tx); }
+.stat-label { font-size: 12px; color: var(--tx2); margin-top: 2px; }
+.stat-box.green .stat-num { color: var(--green); }
+.stat-box.red .stat-num { color: var(--red); }
+
+.result-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.5rem; }
+.result-item { border: 1px solid var(--bd3); border-radius: var(--rad); padding: 12px; }
+.result-item-num { font-size: 11px; color: var(--tx2); font-weight: 500; margin-bottom: 4px; }
+.result-item-q { font-size: 14px; font-weight: 500; color: var(--tx); margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--bd3); line-height: 1.4; white-space: pre-wrap; }
+.result-item-row { display: flex; gap: 8px; font-size: 13px; margin-bottom: 3px; align-items: flex-start; }
+.result-item-row span:first-child { color: var(--tx2); min-width: 75px; flex-shrink: 0; font-size: 12px; }
+.result-item-row span:last-child { color: var(--tx); white-space: pre-wrap; }
+.result-item-row span.correct-ans { color: var(--green); }
+.result-item-row span.wrong-ans { color: var(--red); }
+.result-status { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; margin-bottom: 6px; }
+.result-status.ok { background: var(--green-bg); color: var(--green); }
+.result-status.err { background: var(--red-bg); color: var(--red); }
+
+.flashcard-section { margin-bottom: 1.25rem; }
+.flip-card-container { perspective: 1000px; margin-bottom: 1.25rem; }
+.flip-card-inner { position: relative; width: 100%; min-height: 200px; transform-style: preserve-3d; transition: transform 0.5s ease; }
+.flip-card-inner.flipped { transform: rotateY(180deg); }
+.flip-face { position: absolute; width: 100%; min-height: 200px; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 1px solid var(--bd3); border-radius: var(--radl); background: var(--bg); padding: 1.25rem 1.5rem; display: flex; flex-direction: column; justify-content: center; }
+.flip-face.back { transform: rotateY(180deg); }
+.card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.card-badge { font-size: 11px; color: var(--tx2); font-weight: 500; }
+.card-number { font-size: 11px; color: var(--tx2); font-weight: 500; background: var(--bg2); border-radius: var(--rad); padding: 3px 8px; }
+.card-question { font-size: 17px; font-weight: 500; color: var(--tx); line-height: 1.5; white-space: pre-wrap; }
+.back-question-section { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--bd3); }
+.back-section { margin-bottom: 12px; }
+.back-section:last-child { margin-bottom: 0; }
+.back-label { font-size: 11px; color: var(--tx2); font-weight: 500; margin-bottom: 4px; }
+.back-text { font-size: 14px; color: var(--tx); line-height: 1.5; white-space: pre-wrap; }
+.back-text-box { font-size: 14px; line-height: 1.5; padding: 8px 10px; border-radius: var(--rad); background: var(--bg2); color: var(--tx); white-space: pre-wrap; }
+.ans-area { display: flex; flex-direction: column; gap: 8px; }
+.ans-area textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+.ans-area textarea:focus { outline: none; border-color: var(--bd); }
+.hint-text { font-size: 11px; color: var(--tx2); }
+</style>
+
+<div id="home-screen" class="screen active">
+  <p class="page-title">Quiz & Flashcard</p>
+  <p class="page-sub">Pilih jenis latihan</p>
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="htab-pg" onclick="switchHomeTab('pg')">Pilihan Ganda</button>
+    <button class="mode-tab" id="htab-fc" onclick="switchHomeTab('fc')">Flashcard</button>
+  </div>
+
+  <!-- PILIHAN GANDA PANEL -->
+  <div id="panel-pg">
+    <div class="sub-tabs">
+      <button class="sub-tab active" id="stab-pg-import" onclick="switchSubTab('pg','import')">Import Soal</button>
+      <button class="sub-tab" id="stab-pg-list" onclick="switchSubTab('pg','list')">Daftar Soal</button>
+    </div>
+
+    <div id="pg-import-panel">
+      <div class="format-hint">
+        <strong>Format import soal pilihan ganda</strong>
+        Pisahkan tiap soal dengan <code>---</code> atau 2 baris kosong.<br>
+        <code>Teks soal di sini (bisa banyak baris)</code><br>
+        <code>a. pilihan a</code><br>
+        <code>b. pilihan b</code><br>
+        <code>c. pilihan c</code><br>
+        <code>d. pilihan d</code><br>
+        <code>jawaban: a</code>
+      </div>
+      <textarea class="import-box" id="pg-import-box" placeholder="Contoh:&#10;&#10;Siapakah presiden pertama Indonesia?&#10;a. Soekarno&#10;b. Soeharto&#10;c. Habibie&#10;d. Megawati&#10;jawaban: a&#10;&#10;---&#10;&#10;Apa rumus luas lingkaran?&#10;a. π × r&#10;b. π × r²&#10;c. 2 × π × r&#10;d. r²&#10;jawaban: b"></textarea>
+      <div class="parse-result" id="pg-parse-result"></div>
+      <button class="btn-primary" onclick="parsePG()">Konversi jadi Soal</button>
+      <div id="pg-preview" style="display:none">
+        <div class="preview-list" id="pg-preview-list"></div>
+        <button class="btn-primary" onclick="goPGSettings()">Lanjut ke pengaturan</button>
+      </div>
+    </div>
+
+    <div id="pg-list-panel" style="display:none">
+      <p style="font-size:13px;color:var(--tx2);margin-bottom:10px;" id="pg-list-count">0 soal tersimpan</p>
+      <div id="pg-list-items" style="display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;margin-bottom:12px;"></div>
+      <button class="btn-sec" onclick="clearPGSoal()">Hapus semua soal</button>
+      <button class="btn-primary" onclick="goPGSettings()" style="margin-top:8px">Mulai quiz</button>
+    </div>
+  </div>
+
+  <!-- FLASHCARD PANEL -->
+  <div id="panel-fc" style="display:none">
+    <div class="sub-tabs">
+      <button class="sub-tab active" id="stab-fc-manual" onclick="switchSubTab('fc','manual')">Input Manual</button>
+      <button class="sub-tab" id="stab-fc-import" onclick="switchSubTab('fc','import')">Import Cepat</button>
+    </div>
+    <div id="fc-manual-panel">
+      <div class="col-headers">
+        <span>#</span><span>Pertanyaan</span><span>Jawaban</span><span style="width:28px"></span>
+      </div>
+      <div id="fc-cards-list"></div>
+      <button class="add-btn" onclick="addFC()">+ Tambah kartu</button>
+      <div class="empty-warning" id="fc-empty-warning">Tambahkan minimal 1 kartu.</div>
+      <p class="card-count" id="fc-card-count">0 kartu siap</p>
+      <button class="btn-primary" style="margin-top:1rem" onclick="goFCSettings()">Selesai</button>
+    </div>
+    <div id="fc-import-panel" style="display:none">
+      <div class="format-hint">
+        <strong>Format import cepat</strong>
+        <code>Q: pertanyaan</code><br>
+        <code>A: jawaban</code><br><br>
+        Pisahkan tiap kartu dengan baris kosong. Nomor urut opsional.
+      </div>
+      <textarea class="import-box" id="fc-import-box" placeholder="Q: Apa ibu kota Indonesia?&#10;A: Jakarta&#10;&#10;Q: Berapa 7 × 8?&#10;A: 56" style="min-height:180px"></textarea>
+      <div class="parse-result" id="fc-parse-result"></div>
+      <button class="btn-primary" onclick="parseFC()">Konversi jadi Kartu</button>
+      <div id="fc-preview" style="display:none">
+        <div class="preview-list" id="fc-preview-list"></div>
+        <button class="btn-primary" onclick="goFCSettings()">Lanjut ke pengaturan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS SCREEN -->
+<div id="settings-screen" class="screen">
+  <p class="page-title" id="settings-title">Pengaturan Sesi</p>
+  <p class="page-sub" id="settings-sub"></p>
+  <div class="order-group">
+    <p class="order-label">Urutan soal</p>
+    <div class="order-options">
+      <div class="order-option selected" id="ord-urut" onclick="selectOrder('urut')">Berurutan</div>
+      <div class="order-option" id="ord-acak" onclick="selectOrder('acak')">Acak</div>
+    </div>
+  </div>
+  <button class="btn-primary" onclick="startSession()">Mulai</button>
+  <button class="btn-sec" onclick="show('home-screen')">← Kembali</button>
+</div>
+
+<!-- PG QUIZ SCREEN -->
+<div id="pg-screen" class="screen">
+  <div class="progress-info">
+    <span id="pg-progress-text">Soal 1 dari 10</span>
+    <span class="score-badge" id="pg-score-badge">Benar: 0</span>
+  </div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="pg-progress-fill" style="width:0%"></div></div>
+  <div class="q-card">
+    <div class="q-card-top">
+      <span class="q-badge">Pilihan Ganda</span>
+      <span class="q-num-badge" id="pg-num-badge">1 / 10</span>
+    </div>
+    <p class="q-text" id="pg-q-text"></p>
+  </div>
+  <div class="options-list" id="pg-options-list"></div>
+  <div class="feedback-bar" id="pg-feedback"></div>
+  <div class="nav-row" id="pg-nav-row" style="display:none;margin-top:.75rem">
+    <button class="nav-btn" id="pg-prev-btn" onclick="pgPrev()" disabled>← Sebelumnya</button>
+    <button class="nav-btn" id="pg-next-btn" onclick="pgNext()">Selanjutnya →</button>
+  </div>
+</div>
+
+<!-- FLASHCARD SCREEN -->
+<div id="fc-screen" class="screen">
+  <div class="progress-info">
+    <span id="fc-progress-text">Kartu 1 dari 5</span>
+    <span id="fc-progress-pct">0%</span>
+  </div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="fc-progress-fill" style="width:0%"></div></div>
+  <div class="flip-card-container">
+    <div class="flip-card-inner" id="fc-flip-inner" style="min-height:200px">
+      <div class="flip-face front">
+        <div class="card-top">
+          <span class="card-badge">Pertanyaan</span>
+          <span class="card-number" id="fc-num-front">1 / 5</span>
+        </div>
+        <p class="card-question" id="fc-q-text"></p>
+      </div>
+      <div class="flip-face back" id="fc-back-face">
+        <div class="card-top" style="margin-bottom:10px">
+          <span class="card-badge">Jawaban</span>
+          <span class="card-number" id="fc-num-back">1 / 5</span>
+        </div>
+        <div class="back-question-section">
+          <p class="back-label">Pertanyaan</p>
+          <p class="back-text" id="fc-back-q"></p>
+        </div>
+        <div class="back-section">
+          <p class="back-label">Jawaban yang benar</p>
+          <p class="back-text" id="fc-correct-text"></p>
+        </div>
+        <div class="back-section">
+          <p class="back-label">Jawabanmu</p>
+          <div class="back-text-box" id="fc-user-text"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ans-area" id="fc-input-area">
+    <textarea id="fc-user-answer" placeholder="Tulis jawabanmu di sini..."></textarea>
+    <p class="hint-text">Ctrl+Enter untuk kirim</p>
+    <button class="btn-primary" style="margin-bottom:0" onclick="fcSend()">Kirim jawaban</button>
+  </div>
+  <div class="nav-row" id="fc-nav-row" style="display:none;margin-top:.5rem">
+    <button class="nav-btn" id="fc-prev-btn" onclick="fcPrev()" disabled>← Sebelumnya</button>
+    <button class="nav-btn" id="fc-next-btn" onclick="fcNext()">Selanjutnya →</button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result-screen" class="screen">
+  <div class="result-header">
+    <p class="result-title" id="result-title">Hasil Quiz</p>
+    <div class="stat-row" id="stat-row"></div>
+  </div>
+  <div class="result-list" id="result-list"></div>
+  <button class="btn-primary" onclick="restartSession()">Ulangi sesi ini</button>
+  <button class="btn-sec" onclick="show('home-screen')">Kembali ke menu</button>
+</div>
+
+<script>
+let pgSoal = [], fcCards = [];
+let sessionType = '', sessionItems = [], sessionOrder = 'urut';
+let pgIdx = 0, pgAnswers = [], pgCorrectCount = 0;
+let fcIdx = 0, fcAnswers = [];
+let homeTab = 'pg', pgSubTab = 'import', fcSubTab = 'manual';
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function switchHomeTab(tab) {
+  homeTab = tab;
+  ['pg','fc'].forEach(t => {
+    document.getElementById('htab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('panel-'+t).style.display = t===tab ? 'block' : 'none';
+  });
+}
+
+function switchSubTab(group, tab) {
+  if (group==='pg') {
+    pgSubTab = tab;
+    ['import','list'].forEach(t => {
+      document.getElementById('stab-pg-'+t).classList.toggle('active', t===tab);
+      document.getElementById('pg-'+t+'-panel').style.display = t===tab ? 'block' : 'none';
+    });
+    if (tab==='list') renderPGList();
+  } else {
+    fcSubTab = tab;
+    ['manual','import'].forEach(t => {
+      document.getElementById('stab-fc-'+t).classList.toggle('active', t===tab);
+      document.getElementById('fc-'+t+'-panel').style.display = t===tab ? 'block' : 'none';
+    });
+  }
+}
+
+function selectOrder(o) {
+  sessionOrder = o;
+  document.getElementById('ord-urut').classList.toggle('selected', o==='urut');
+  document.getElementById('ord-acak').classList.toggle('selected', o==='acak');
+}
+
+function shuffle(arr) {
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+/* ===== PILIHAN GANDA ===== */
+function parsePG() {
+  const raw = document.getElementById('pg-import-box').value;
+  const resEl = document.getElementById('pg-parse-result');
+  const prevEl = document.getElementById('pg-preview');
+  const prevList = document.getElementById('pg-preview-list');
+
+  const blocks = raw.split(/\n---\n|\n{3,}/).map(b=>b.trim()).filter(b=>b.length>0);
+  const parsed = [];
+
+  for (const block of blocks) {
+    const lines = block.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+    const opts = [];
+    let soalLines = [];
+    let jawaban = null;
+    let inSoal = true;
+
+    for (const line of lines) {
+      const jawMatch = line.match(/^jawaban\s*:\s*(.+)$/i);
+      const optMatch = line.match(/^([a-dA-D])\.\s+(.+)$/);
+      if (jawMatch) {
+        jawaban = jawMatch[1].trim().toLowerCase();
+        inSoal = false;
+      } else if (optMatch) {
+        opts.push({ key: optMatch[1].toLowerCase(), text: optMatch[2] });
+        inSoal = false;
+      } else if (inSoal) {
+        soalLines.push(line);
+      }
+    }
+
+    const soal = soalLines.join('\n').trim();
+    if (soal && opts.length >= 2 && jawaban) {
+      parsed.push({ soal, opts, jawaban });
+    }
+  }
+
+  if (!parsed.length) {
+    resEl.className='parse-result err';
+    resEl.textContent='Tidak ada soal yang berhasil dibaca. Periksa format Q/A dan pastikan ada baris "jawaban: x".';
+    resEl.style.display='block'; prevEl.style.display='none'; return;
+  }
+
+  parsed.forEach(p => pgSoal.push(p));
+  resEl.className='parse-result ok';
+  resEl.textContent=`${parsed.length} soal berhasil dikonversi! Total: ${pgSoal.length} soal.`;
+  resEl.style.display='block';
+
+  prevList.innerHTML='';
+  parsed.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='preview-row';
+    const num=document.createElement('span'); num.className='preview-num'; num.textContent=pgSoal.length-parsed.length+i+1;
+    const q=document.createElement('span'); q.className='preview-q'; q.textContent=p.soal.split('\n')[0];
+    row.appendChild(num); row.appendChild(q); prevList.appendChild(row);
+  });
+  prevEl.style.display='block';
+  document.getElementById('pg-import-box').value='';
+}
+
+function renderPGList() {
+  const count = document.getElementById('pg-list-count');
+  const items = document.getElementById('pg-list-items');
+  count.textContent = `${pgSoal.length} soal tersimpan`;
+  items.innerHTML='';
+  pgSoal.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='preview-row';
+    const num=document.createElement('span'); num.className='preview-num'; num.textContent=i+1;
+    const q=document.createElement('span'); q.className='preview-q'; q.textContent=p.soal.split('\n')[0];
+    row.appendChild(num); row.appendChild(q); items.appendChild(row);
+  });
+}
+
+function clearPGSoal() { pgSoal=[]; renderPGList(); }
+
+function goPGSettings() {
+  if (!pgSoal.length) {
+    const r=document.getElementById('pg-parse-result');
+    r.className='parse-result err'; r.textContent='Belum ada soal. Import dulu.'; r.style.display='block'; return;
+  }
+  sessionType='pg';
+  document.getElementById('settings-title').textContent='Pengaturan Quiz Pilihan Ganda';
+  document.getElementById('settings-sub').textContent=`${pgSoal.length} soal siap.`;
+  show('settings-screen');
+}
+
+function startPGSession() {
+  sessionItems = sessionOrder==='acak' ? shuffle(pgSoal) : [...pgSoal];
+  pgIdx=0; pgAnswers=new Array(sessionItems.length).fill(null); pgCorrectCount=0;
+  show('pg-screen'); renderPGCard();
+}
+
+function renderPGCard() {
+  const item = sessionItems[pgIdx];
+  const total = sessionItems.length;
+  const pct = Math.round(((pgIdx)/total)*100);
+
+  document.getElementById('pg-progress-text').textContent=`Soal ${pgIdx+1} dari ${total}`;
+  document.getElementById('pg-progress-fill').style.width=pct+'%';
+  document.getElementById('pg-num-badge').textContent=`${pgIdx+1} / ${total}`;
+  document.getElementById('pg-score-badge').textContent=`Benar: ${pgCorrectCount}`;
+  document.getElementById('pg-q-text').textContent=item.soal;
+
+  const optsList = document.getElementById('pg-options-list');
+  optsList.innerHTML='';
+  item.opts.forEach(opt=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.textContent=opt.key+'. '+opt.text;
+    const answered=pgAnswers[pgIdx];
+    if(answered){
+      btn.disabled=true;
+      if(opt.key===item.jawaban) btn.classList.add('reveal-correct');
+      if(opt.key===answered && answered!==item.jawaban) btn.classList.add('wrong');
+      if(opt.key===answered && answered===item.jawaban) btn.classList.add('correct');
+    } else {
+      btn.onclick=()=>pgAnswer(opt.key);
+    }
+    optsList.appendChild(btn);
+  });
+
+  const fb=document.getElementById('pg-feedback');
+  const navRow=document.getElementById('pg-nav-row');
+  if(pgAnswers[pgIdx]) {
+    const correct=pgAnswers[pgIdx]===item.jawaban;
+    fb.className='feedback-bar '+(correct?'ok':'err');
+    fb.textContent=correct?'Benar!':'Salah. Jawaban yang benar: '+item.jawaban+'. '+item.opts.find(o=>o.key===item.jawaban)?.text;
+    fb.style.display='block';
+    navRow.style.display='flex';
+  } else {
+    fb.style.display='none'; navRow.style.display='none';
+  }
+
+  document.getElementById('pg-prev-btn').disabled=pgIdx===0;
+  document.getElementById('pg-next-btn').textContent=pgIdx===total-1?'Lihat Hasil':'Selanjutnya →';
+}
+
+function pgAnswer(key) {
+  if(pgAnswers[pgIdx]!==null) return;
+  pgAnswers[pgIdx]=key;
+  if(key===sessionItems[pgIdx].jawaban) pgCorrectCount++;
+  renderPGCard();
+}
+
+function pgNext() {
+  if(pgIdx<sessionItems.length-1){pgIdx++;renderPGCard();}
+  else showPGResult();
+}
+function pgPrev() { if(pgIdx>0){pgIdx--;renderPGCard();} }
+
+function showPGResult() {
+  const total=sessionItems.length;
+  const answered=pgAnswers.filter(a=>a!==null).length;
+  const wrong=pgCorrectCount<answered?answered-pgCorrectCount:answered-pgCorrectCount;
+
+  document.getElementById('result-title').textContent='Hasil Quiz Pilihan Ganda';
+  const statRow=document.getElementById('stat-row');
+  statRow.innerHTML='';
+  const stats=[
+    {label:'Total Soal',val:total,cls:''},
+    {label:'Dijawab',val:answered,cls:''},
+    {label:'Benar',val:pgCorrectCount,cls:'green'},
+    {label:'Salah',val:answered-pgCorrectCount,cls:'red'},
+  ];
+  stats.forEach(s=>{
+    const box=document.createElement('div'); box.className='stat-box '+(s.cls||'');
+    const num=document.createElement('div'); num.className='stat-num'; num.textContent=s.val;
+    const lbl=document.createElement('div'); lbl.className='stat-label'; lbl.textContent=s.label;
+    box.appendChild(num); box.appendChild(lbl); statRow.appendChild(box);
+  });
+
+  const list=document.getElementById('result-list');
+  list.innerHTML='';
+  sessionItems.forEach((item,i)=>{
+    const userAns=pgAnswers[i];
+    const isCorrect=userAns===item.jawaban;
+    const el=document.createElement('div'); el.className='result-item';
+
+    const numP=document.createElement('p'); numP.className='result-item-num'; numP.textContent=`Soal ${i+1}`;
+    const statusSpan=document.createElement('span');
+    statusSpan.className='result-status '+(isCorrect?'ok':'err');
+    statusSpan.textContent=isCorrect?'Benar':'Salah';
+    const qP=document.createElement('p'); qP.className='result-item-q'; qP.textContent=item.soal;
+
+    const r1=document.createElement('div'); r1.className='result-item-row';
+    const l1=document.createElement('span'); l1.textContent='Jawabanmu';
+    const v1=document.createElement('span');
+    v1.textContent=userAns ? userAns+'. '+(item.opts.find(o=>o.key===userAns)?.text||'') : '(tidak dijawab)';
+    v1.className=isCorrect?'correct-ans':'wrong-ans';
+    r1.appendChild(l1); r1.appendChild(v1);
+
+    const r2=document.createElement('div'); r2.className='result-item-row';
+    const l2=document.createElement('span'); l2.textContent='Jawaban benar';
+    const v2=document.createElement('span');
+    v2.textContent=item.jawaban+'. '+(item.opts.find(o=>o.key===item.jawaban)?.text||'');
+    v2.className='correct-ans';
+    r2.appendChild(l2); r2.appendChild(v2);
+
+    el.appendChild(numP); el.appendChild(statusSpan); el.appendChild(qP); el.appendChild(r1); el.appendChild(r2);
+    list.appendChild(el);
+  });
+  show('result-screen');
+}
+
+/* ===== FLASHCARD ===== */
+function autoResize(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}
+
+function addFC(q,a){
+  fcCards.push({id:Date.now()+Math.random(),q:q||'',a:a||''});
+  renderFCCards();
+}
+function removeFCCard(id){fcCards=fcCards.filter(c=>c.id!==id);renderFCCards();}
+function renderFCCards(){
+  const list=document.getElementById('fc-cards-list'); list.innerHTML='';
+  fcCards.forEach((card,i)=>{
+    const row=document.createElement('div'); row.className='input-row';
+    const numDiv=document.createElement('div'); numDiv.className='row-num'; numDiv.textContent=i+1;
+    const taQ=document.createElement('textarea'); taQ.placeholder='Pertanyaan...'; taQ.value=card.q;
+    taQ.addEventListener('input',function(){fcCards[i].q=this.value;autoResize(this);updateFCCount();});
+    const taA=document.createElement('textarea'); taA.placeholder='Jawaban...'; taA.value=card.a;
+    taA.addEventListener('input',function(){fcCards[i].a=this.value;autoResize(this);updateFCCount();});
+    const delBtn=document.createElement('button'); delBtn.className='del-btn'; delBtn.textContent='×';
+    delBtn.addEventListener('click',()=>removeFCCard(card.id));
+    row.appendChild(numDiv);row.appendChild(taQ);row.appendChild(taA);row.appendChild(delBtn);
+    list.appendChild(row);
+    setTimeout(()=>{autoResize(taQ);autoResize(taA);},0);
+  });
+  updateFCCount();
+}
+function updateFCCount(){
+  const v=fcCards.filter(c=>c.q.trim()&&c.a.trim()).length;
+  document.getElementById('fc-card-count').textContent=`${v} kartu siap`;
+}
+function parseFC(){
+  const raw=document.getElementById('fc-import-box').value;
+  const resEl=document.getElementById('fc-parse-result');
+  const prevEl=document.getElementById('fc-preview');
+  const prevList=document.getElementById('fc-preview-list');
+  const blocks=raw.split(/\n{2,}/); const parsed=[];
+  for(const block of blocks){
+    const lines=block.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+    let q=null,a=null;
+    for(const line of lines){
+      if(/^Q:/i.test(line)) q=line.replace(/^Q:\s*/i,'').trim();
+      else if(/^A:/i.test(line)) a=line.replace(/^A:\s*/i,'').trim();
+    }
+    if(q&&a) parsed.push({q,a});
+  }
+  if(!parsed.length){resEl.className='parse-result err';resEl.textContent='Tidak ada kartu. Pastikan format Q: dan A: benar.';resEl.style.display='block';prevEl.style.display='none';return;}
+  parsed.forEach(p=>fcCards.push({id:Date.now()+Math.random(),q:p.q,a:p.a}));
+  renderFCCards();
+  resEl.className='parse-result ok';resEl.textContent=`${parsed.length} kartu berhasil dikonversi!`;resEl.style.display='block';
+  prevList.innerHTML='';
+  parsed.forEach((p,i)=>{
+    const row=document.createElement('div');row.className='preview-row';
+    const num=document.createElement('span');num.className='preview-num';num.textContent=i+1;
+    const q=document.createElement('span');q.className='preview-q';q.textContent=p.q;
+    row.appendChild(num);row.appendChild(q);prevList.appendChild(row);
+  });
+  prevEl.style.display='block'; document.getElementById('fc-import-box').value='';
+}
+function goFCSettings(){
+  const valid=fcCards.filter(c=>c.q.trim()&&c.a.trim());
+  if(!valid.length){document.getElementById('fc-empty-warning').style.display='block';return;}
+  sessionType='fc';
+  document.getElementById('settings-title').textContent='Pengaturan Sesi Flashcard';
+  document.getElementById('settings-sub').textContent=`${valid.length} kartu siap.`;
+  show('settings-screen');
+}
+function startFCSession(){
+  const valid=fcCards.filter(c=>c.q.trim()&&c.a.trim());
+  sessionItems=sessionOrder==='acak'?shuffle(valid):[...valid];
+  fcIdx=0; fcAnswers=new Array(sessionItems.length).fill('');
+  show('fc-screen'); renderFCCard();
+}
+function updateFCFlipHeight(){
+  const inner=document.getElementById('fc-flip-inner');
+  const front=inner.querySelector('.flip-face.front');
+  const back=document.getElementById('fc-back-face');
+  const h=Math.max(front.scrollHeight,back.scrollHeight,200);
+  [inner,front,back].forEach(el=>el.style.minHeight=h+'px');
+}
+function renderFCCard(){
+  const card=sessionItems[fcIdx];
+  const total=sessionItems.length;
+  const pct=Math.round((fcIdx/total)*100);
+  const numLabel=`${fcIdx+1} / ${total}`;
+  document.getElementById('fc-progress-text').textContent=`Kartu ${fcIdx+1} dari ${total}`;
+  document.getElementById('fc-progress-pct').textContent=pct+'%';
+  document.getElementById('fc-progress-fill').style.width=pct+'%';
+  document.getElementById('fc-q-text').textContent=card.q;
+  document.getElementById('fc-back-q').textContent=card.q;
+  document.getElementById('fc-correct-text').textContent=card.a;
+  document.getElementById('fc-num-front').textContent=numLabel;
+  document.getElementById('fc-num-back').textContent=numLabel;
+  const answered=fcAnswers[fcIdx]!=='';
+  document.getElementById('fc-flip-inner').classList.toggle('flipped',answered);
+  if(answered){
+    document.getElementById('fc-user-text').textContent=fcAnswers[fcIdx];
+    document.getElementById('fc-input-area').style.display='none';
+    document.getElementById('fc-nav-row').style.display='flex';
+  } else {
+    document.getElementById('fc-user-answer').value='';
+    document.getElementById('fc-input-area').style.display='flex';
+    document.getElementById('fc-nav-row').style.display='none';
+  }
+  document.getElementById('fc-prev-btn').disabled=fcIdx===0;
+  document.getElementById('fc-next-btn').textContent=fcIdx===total-1?'Lihat Hasil':'Selanjutnya →';
+  setTimeout(updateFCFlipHeight,50);
+}
+function fcSend(){
+  const val=document.getElementById('fc-user-answer').value.trim();
+  if(!val)return;
+  fcAnswers[fcIdx]=val;
+  document.getElementById('fc-user-text').textContent=val;
+  setTimeout(updateFCFlipHeight,10);
+  document.getElementById('fc-flip-inner').classList.add('flipped');
+  setTimeout(()=>{
+    document.getElementById('fc-input-area').style.display='none';
+    document.getElementById('fc-nav-row').style.display='flex';
+    document.getElementById('fc-prev-btn').disabled=fcIdx===0;
+    document.getElementById('fc-next-btn').textContent=fcIdx===sessionItems.length-1?'Lihat Hasil':'Selanjutnya →';
+    updateFCFlipHeight();
+  },350);
+}
+function fcNext(){if(fcIdx<sessionItems.length-1){fcIdx++;renderFCCard();}else showFCResult();}
+function fcPrev(){if(fcIdx>0){fcIdx--;renderFCCard();}}
+
+function showFCResult(){
+  const answered=fcAnswers.filter(a=>a!=='').length;
+  document.getElementById('result-title').textContent='Hasil Sesi Flashcard';
+  const statRow=document.getElementById('stat-row');
+  statRow.innerHTML='';
+  [{label:'Total Kartu',val:sessionItems.length,cls:''},{label:'Dijawab',val:answered,cls:''}].forEach(s=>{
+    const box=document.createElement('div');box.className='stat-box '+(s.cls||'');
+    const num=document.createElement('div');num.className='stat-num';num.textContent=s.val;
+    const lbl=document.createElement('div');lbl.className='stat-label';lbl.textContent=s.label;
+    box.appendChild(num);box.appendChild(lbl);statRow.appendChild(box);
+  });
+  const list=document.getElementById('result-list');list.innerHTML='';
+  sessionItems.forEach((card,i)=>{
+    const el=document.createElement('div');el.className='result-item';
+    const numP=document.createElement('p');numP.className='result-item-num';numP.textContent=`Kartu ${i+1}`;
+    const qP=document.createElement('p');qP.className='result-item-q';qP.textContent=card.q;
+    const r1=document.createElement('div');r1.className='result-item-row';
+    const l1=document.createElement('span');l1.textContent='Jawaban benar';
+    const v1=document.createElement('span');v1.textContent=card.a;r1.appendChild(l1);r1.appendChild(v1);
+    const r2=document.createElement('div');r2.className='result-item-row';
+    const l2=document.createElement('span');l2.textContent='Jawabanmu';
+    const v2=document.createElement('span');v2.textContent=fcAnswers[i]||'(tidak dijawab)';r2.appendChild(l2);r2.appendChild(v2);
+    el.appendChild(numP);el.appendChild(qP);el.appendChild(r1);el.appendChild(r2);list.appendChild(el);
+  });
+  show('result-screen');
+}
+
+function startSession(){
+  if(sessionType==='pg') startPGSession();
+  else startFCSession();
+}
+function restartSession(){
+  if(sessionType==='pg') startPGSession();
+  else startFCSession();
+}
+
+document.addEventListener('keydown',function(e){
+  const ta=document.getElementById('fc-user-answer');
+  if(document.activeElement===ta&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();fcSend();}
+});
+
+addFC();
+</script>
